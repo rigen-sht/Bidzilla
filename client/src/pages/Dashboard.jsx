@@ -3,8 +3,11 @@ import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { dashboardStats } from "../api/auction.js";
 import LoadingScreen from "../components/LoadingScreen.jsx";
+import { useSelector } from "react-redux";
 
 const Dashboard = () => {
+  const { user } = useSelector((state) => state.auth);
+
   const { data, isLoading } = useQuery({
     queryKey: ["stats"],
     queryFn: () => dashboardStats(),
@@ -19,20 +22,30 @@ const Dashboard = () => {
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           <div className="bg-white p-6 rounded-sm shadow-sm border border-gray-200">
-            <h3 className="text-sm font-medium text-gray-500">Total Auctions</h3>
-            <p className="text-2xl font-bold text-gray-900 mt-1">{data.totalAuctions}</p>
+            <h3 className="text-sm font-medium text-gray-500">
+              Total Auctions
+            </h3>
+            <p className="text-2xl font-bold text-gray-900 mt-1">
+              {data.totalAuctions}
+            </p>
           </div>
           <div className="bg-white p-6 rounded-sm shadow-sm border border-gray-200">
-            <h3 className="text-sm font-medium text-gray-500">Active Auctions</h3>
-            <p className="text-2xl font-bold text-green-600 mt-1">{data.activeAuctions}</p>
+            <h3 className="text-sm font-medium text-gray-500">
+              Active Auctions
+            </h3>
+            <p className="text-2xl font-bold text-green-600 mt-1">
+              {data.activeAuctions}
+            </p>
           </div>
           <div className="bg-white p-6 rounded-sm shadow-sm border border-gray-200">
             <h3 className="text-sm font-medium text-gray-500">Your Auctions</h3>
-              <p className="text-2xl font-bold text-blue-600 mt-1">{data.userAuctionCount}</p>
+            <p className="text-2xl font-bold text-blue-600 mt-1">
+              {data.userAuctionCount}
+            </p>
           </div>
         </div>
 
-        {/* All Auctions Section */}
+        {/* All Auctions */}
         <div className="mb-12">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">All Auctions</h2>
@@ -46,7 +59,9 @@ const Dashboard = () => {
 
           {data.latestAuctions.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-sm shadow-sm border border-gray-200">
-              <p className="text-gray-500 text-lg">No auctions available at the moment.</p>
+              <p className="text-gray-500 text-lg">
+                No auctions available at the moment.
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 place-items-center gap-4">
@@ -57,8 +72,8 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Your Auctions Section */}
-        <div>
+        {/* Your Auctions */}
+        <div className="mb-12">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">Your Auctions</h2>
             <Link
@@ -88,6 +103,65 @@ const Dashboard = () => {
             </div>
           )}
         </div>
+
+        {/* Winning Auctions Section */}
+        {data.winningAuctions?.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+              Your Winning Auctions
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {data.winningAuctions.map((auction) => (
+                <div
+                  key={auction._id}
+                  className="bg-white p-4 rounded-md shadow-md border border-gray-200"
+                >
+                  <img
+                    src={auction.itemPhoto || "https://picsum.photos/300"}
+                    alt={auction.itemName}
+                    className="w-full h-48 object-contain mb-3"
+                  />
+                  <h3 className="font-semibold text-lg text-gray-900">
+                    {auction.itemName}
+                  </h3>
+                  <p className="text-gray-600 mb-2">
+                    {auction.itemDescription}
+                  </p>
+                  <p className="text-green-600 font-semibold mb-2">
+                    Winning Bid: Rs. {auction.currentPrice}
+                  </p>
+                  <p className="text-sm text-gray-500 mb-2">
+                    Seller: {auction.sellerName}
+                  </p>
+
+                  <Link to={`/payment/${auction._id}`}>
+  <button
+    className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors text-sm font-medium"
+    onClick={() => localStorage.setItem('amount', auction.currentPrice)}
+  >
+    Pay Now
+  </button>
+</Link>
+
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Auctions You Bid On */}
+        {data.userBids?.length > 0 && (
+          <div className="mb-12">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">
+              Auctions You Participated In
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 place-items-center gap-4">
+              {data.userBids.map((auction) => (
+                <AuctionCard key={auction._id} auction={auction} />
+              ))}
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
