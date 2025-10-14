@@ -104,7 +104,6 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Winning Auctions Section */}
         {data.winningAuctions?.length > 0 && (
           <div className="mt-12">
             <h2 className="text-2xl font-bold text-gray-900 mb-6">
@@ -133,16 +132,26 @@ const Dashboard = () => {
                   <p className="text-sm text-gray-500 mb-2">
                     Seller: {auction.sellerName}
                   </p>
-
-                  <Link to={`/payment/${auction._id}`}>
-  <button
-    className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors text-sm font-medium"
-    onClick={() => localStorage.setItem('amount', auction.currentPrice)}
-  >
-    Pay Now
-  </button>
-</Link>
-
+                  <Link to={`/esewa-payment/${auction._id}`}>
+                    <button
+                      className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors text-sm font-medium"
+                      onClick={() => {
+                        console.log("Setting localStorage:", {
+                          amount: auction.currentPrice,
+                          itemName: auction.itemName,
+                          transactionId: `TXN-${auction._id}-${Date.now()}`,
+                        });
+                        localStorage.setItem("amount", auction.currentPrice);
+                        localStorage.setItem("itemName", auction.itemName);
+                        localStorage.setItem(
+                          "transactionId",
+                          `TXN-${auction._id}-${Date.now()}`
+                        );
+                      }}
+                    >
+                      Pay Now with eSewa
+                    </button>
+                  </Link>
                 </div>
               ))}
             </div>

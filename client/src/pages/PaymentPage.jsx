@@ -1,10 +1,10 @@
 // src/pages/PaymentPage.jsx
 import React from "react";
-import Payment from "../components/Payment.jsx";
+import EsewaPayment from "../components/Payment";
 
 const PaymentPage = () => {
   return <div>Payment Page
-    <Payment/>
+    <EsewaPayment/>
   </div>;
 };
 
