@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { openRoutes } from "./routers/openRoutes.jsx";
 import InitAuth from "./init/InitAuth.jsx";
 import { adminRouter } from "./routers/adminRouter.jsx";
+import WinnerNotification from "./components/WinnerNotification.jsx";
 
 const queryClient = new QueryClient();
 const router = createBrowserRouter([...adminRouter,...protectedRoutes, ...openRoutes]);
@@ -18,6 +19,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <QueryClientProvider client={queryClient}>
       <Provider store={store}>
         <InitAuth>
+          <WinnerNotification />
         <RouterProvider router={router} />
         </InitAuth>
       </Provider>

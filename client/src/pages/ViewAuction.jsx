@@ -31,6 +31,8 @@ export const ViewAuction = () => {
 
   if (isLoading) return <LoadingScreen />;
 
+  const winner = data?.winner;
+
   const handleBidSubmit = (e) => {
     e.preventDefault();
     let bidAmount = e.target.bidAmount.value.trim();
@@ -129,7 +131,8 @@ export const ViewAuction = () => {
                       htmlFor="bidAmount"
                       className="block text-sm font-medium text-gray-700 mb-1"
                     >
-                      Bid Amount (minimum: Rs. {data.currentPrice + 1} maximum: Rs. {data.currentPrice + 1000})
+                      Bid Amount (minimum: Rs. {data.currentPrice + 1} maximum:
+                      Rs. {data.currentPrice + 1000})
                     </label>
                     <input
                       type="number"
@@ -157,6 +160,19 @@ export const ViewAuction = () => {
             <div className="bg-white p-6 rounded-md shadow-md border border-gray-200">
               <h3 className="text-lg font-semibold mb-3">Seller Information</h3>
               <p className="text-gray-900 font-medium">{data.seller.name}</p>
+            </div>
+
+            {/* Winner Info */}
+            <div className="bg-white p-6 rounded-md shadow-md border border-gray-200">
+              <h3 className="text-lg font-semibold mb-3">Winner Information</h3>
+              {winner ? (
+                <>
+                  <p className="text-gray-900 font-medium">{winner.name}</p>
+                  <p className="text-gray-500">{winner.email}</p>
+                </>
+              ) : (
+                <p className="text-gray-500">No winner yet</p>
+              )}
             </div>
           </div>
         </div>
