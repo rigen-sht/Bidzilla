@@ -1,18 +1,40 @@
 import AuctionCard from "../components/AuctionCard.jsx";
-import { Link } from "react-router";
-import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom"; // Fixed import
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { dashboardStats } from "../api/auction.js";
 import LoadingScreen from "../components/LoadingScreen.jsx";
 import { useSelector } from "react-redux";
+import { useEffect, useState } from "react";
 
 const Dashboard = () => {
   const { user } = useSelector((state) => state.auth);
+  const queryClient = useQueryClient();
+  const [searchQuery, setSearchQuery] = useState(""); // State for search input
 
   const { data, isLoading } = useQuery({
     queryKey: ["stats"],
     queryFn: () => dashboardStats(),
     staleTime: 30 * 1000,
   });
+
+  // Invalidate cache on mount
+  useEffect(() => {
+    queryClient.invalidateQueries(["stats"]);
+  }, [queryClient]);
+
+  console.log("Dashboard Data:", data?.winningAuctions);
+
+  // Filter auctions based on search query
+  const filteredAuctions = data?.latestAuctions?.filter((auction) =>
+    [
+      auction.itemName,
+      auction.itemDescription,
+      auction.itemCategory,
+      auction.sellerName,
+    ].some((field) =>
+      field?.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+  ) || [];
 
   if (isLoading) return <LoadingScreen />;
 
@@ -49,23 +71,34 @@ const Dashboard = () => {
         <div className="mb-12">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">All Auctions</h2>
-            <Link
-              to="/auction"
-              className="text-yellow-600 hover:text-yellow-700 font-medium text-sm hover:underline"
-            >
-              View More
-            </Link>
+            <div className="flex items-center space-x-4">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search auctions by name, description, or category"
+                className="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-600 text-sm w-64"
+              />
+              <Link
+                to="/auction"
+                className="text-yellow-600 hover:text-yellow-700 font-medium text-sm hover:underline"
+              >
+                View More
+              </Link>
+            </div>
           </div>
 
-          {data.latestAuctions.length === 0 ? (
+          {filteredAuctions.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-sm shadow-sm border border-gray-200">
               <p className="text-gray-500 text-lg">
-                No auctions available at the moment.
+                {searchQuery
+                  ? "No auctions match your search."
+                  : "No auctions available at the moment."}
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 place-items-center gap-4">
-              {data.latestAuctions.map((auction) => (
+              {filteredAuctions.map((auction) => (
                 <AuctionCard key={auction._id} auction={auction} />
               ))}
             </div>
@@ -83,7 +116,6 @@ const Dashboard = () => {
               View More
             </Link>
           </div>
-
           {data.latestUserAuctions.length === 0 ? (
             <div className="text-center py-12 bg-white rounded-sm shadow-sm border border-gray-200">
               <p className="text-gray-500 text-lg">
@@ -104,6 +136,7 @@ const Dashboard = () => {
           )}
         </div>
 
+        {/* Winning Auctions */}
         {data.winningAuctions?.length > 0 && (
           <div className="mt-12">
             <h2 className="text-2xl font-bold text-gray-900 mb-6">
