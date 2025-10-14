@@ -22,8 +22,6 @@ const Dashboard = () => {
     queryClient.invalidateQueries(["stats"]);
   }, [queryClient]);
 
-  console.log("Dashboard Data:", data?.winningAuctions);
-
   // Filter auctions based on search query
   const filteredAuctions = data?.latestAuctions?.filter((auction) =>
     [
