@@ -61,17 +61,17 @@ router.post('/initiate-esewa', secureRoute, async (req, res) => {
       return res.status(401).json({ error: 'User not authenticated' });
     }
 
-    // Extract and validate itemId
+    // Extract and validate productId
     const itemIdParts = transactionId.split('-');
     if (itemIdParts.length < 2) {
       console.error('Invalid transactionId format:', transactionId);
       return res.status(400).json({ error: 'Invalid transaction ID format' });
     }
-    const itemId = itemIdParts[1];
-    console.log('Extracted itemId:', itemId);
+    const productId = itemIdParts[1];
+    console.log('Extracted productId:', productId);
 
-    if (!mongoose.isValidObjectId(itemId)) {
-      console.error('Invalid MongoDB ObjectId:', itemId);
+    if (!mongoose.isValidObjectId(productId)) {
+      console.error('Invalid MongoDB ObjectId:', productId);
       return res.status(400).json({ error: 'Invalid auction item ID' });
     }
 
@@ -82,17 +82,23 @@ router.post('/initiate-esewa', secureRoute, async (req, res) => {
     }
 
     // Fetch product
-    console.log('Fetching product by ID:', itemId);
-    const product = await Product.findById(itemId);
+    console.log('Fetching product by ID:', productId);
+    const product = await Product.findById(productId);
     if (!product) {
-      console.error('Product not found for ID:', itemId);
+      console.error('Product not found for ID:', productId);
       return res.status(404).json({ error: 'Auction item not found' });
     }
-    console.log('Product found:', { itemName: product.itemName, winner: product.winner });
+    console.log('Product found:', { itemName: product.itemName, winner: product.winner, isPaid: product.isPaid });
+
+    // Check if product is already paid
+    if (product.isPaid) {
+      console.error('Product already paid:', { productId, transactionId: product.transactionId });
+      return res.status(403).json({ error: 'This product has already been paid for' });
+    }
 
     // Validate winner
     if (!product.winner) {
-      console.error('No winner set for product:', itemId);
+      console.error('No winner set for product:', productId);
       return res.status(403).json({ error: 'No winner assigned for this auction' });
     }
     if (product.winner.toString() !== userId.toString()) {
@@ -132,6 +138,7 @@ router.post('/initiate-esewa', secureRoute, async (req, res) => {
       transaction_uuid,
       amount: parsedAmount,
       productName,
+      productId,
       method: 'esewa',
       status: 'initiated',
       userId,
@@ -140,20 +147,14 @@ router.post('/initiate-esewa', secureRoute, async (req, res) => {
       const transaction = await new Transaction({
         transactionId,
         transaction_uuid,
-        amount: parsedAmount, // Ensure number
+        amount: parsedAmount,
         productName,
+        productId,
         method: 'esewa',
         status: 'initiated',
         userId,
       }).save();
-      console.log('Transaction saved successfully:', { id: transaction._id, transaction_uuid });
-
-      // Verify transaction was saved
-      const savedTransaction = await Transaction.findOne({ transaction_uuid });
-      if (!savedTransaction) {
-        console.error('Transaction not found after save:', transaction_uuid);
-        return res.status(500).json({ error: 'Failed to verify saved transaction' });
-      }
+      console.log('Transaction saved successfully:', { id: transaction._id, transaction_uuid, productId });
     } catch (dbErr) {
       console.error('Failed to save transaction:', dbErr.message, dbErr.stack);
       return res.status(500).json({
@@ -231,21 +232,32 @@ router.post('/verify-esewa', secureRoute, async (req, res) => {
       });
     }
 
-    console.log('Transaction found:', { id: transaction._id, transaction_uuid });
+    console.log('Transaction found:', { id: transaction._id, transaction_uuid, productId: transaction.productId });
+
+    // Check if product is already paid
+    const product = await Product.findById(transaction.productId);
+    if (product.isPaid) {
+      console.error('Product already paid:', { productId: transaction.productId, transactionId: product.transactionId });
+      return res.status(403).json({ error: 'This product has already been paid for' });
+    }
+
     const updatedTransaction = await Transaction.findOneAndUpdate(
       { transaction_uuid, userId: req.user._id },
       { status: 'success' },
       { new: true }
     );
 
-    const itemId = transaction.transactionId.split('-')[1];
-    if (!mongoose.isValidObjectId(itemId)) {
-      console.error('Invalid itemId for update:', itemId);
-      return res.status(400).json({ error: 'Invalid item ID for product update' });
+    if (!mongoose.isValidObjectId(transaction.productId)) {
+      console.error('Invalid productId for update:', transaction.productId);
+      return res.status(400).json({ error: 'Invalid product ID for product update' });
     }
 
-    await Product.findByIdAndUpdate(itemId, { isPaid: true });
-    console.log('Product updated as paid:', itemId);
+    // Update product with isPaid and transactionId
+    await Product.findByIdAndUpdate(transaction.productId, {
+      isPaid: true,
+      transactionId: transaction._id,
+    });
+    console.log('Product updated as paid:', { productId: transaction.productId, transactionId: transaction._id });
 
     res.json({ status: 'verified' });
   } catch (err) {
@@ -254,7 +266,7 @@ router.post('/verify-esewa', secureRoute, async (req, res) => {
   }
 });
 
-// New endpoint for eSewa failure
+// eSewa failure endpoint
 router.post('/fail-esewa', secureRoute, async (req, res) => {
   console.log('eSewa failure request:', {
     body: req.body,
@@ -297,7 +309,7 @@ router.post('/fail-esewa', secureRoute, async (req, res) => {
       });
     }
 
-    console.log('Transaction found:', { id: transaction._id, transaction_uuid });
+    console.log('Transaction found:', { id: transaction._id, transaction_uuid, productId: transaction.productId });
     await Transaction.findOneAndUpdate(
       { transaction_uuid, userId: req.user._id },
       { status: 'failed' },
@@ -305,7 +317,7 @@ router.post('/fail-esewa', secureRoute, async (req, res) => {
     );
     console.log('Transaction updated as failed:', transaction_uuid);
 
-    res.json({ message: 'Payment failure recorded' });
+    res.json({ message: `Payment failed for product ${transaction.productName}` });
   } catch (err) {
     console.error('Failure error:', err.message, err.stack);
     res.status(500).json({ error: 'Failure processing failed', details: err.message });

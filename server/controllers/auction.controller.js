@@ -189,6 +189,8 @@ export const dashboardData = async (req, res) => {
       sellerName: a.seller.name,
       winnerName: a.winner.name,
       itemPhoto: a.itemPhoto,
+      isPaid: a.isPaid || false,
+      transactionId: a.transactionId || null,
     }));
 
     // Auctions where user participated in bids
@@ -227,28 +229,38 @@ export const dashboardData = async (req, res) => {
 
 
 export const myAuction = async (req, res) => {
-    try {
-        const auction = await Product.find({ seller: req.user.id })
-            .populate("seller", "name")
-            .select("itemName itemDescription currentPrice bids itemEndDate itemCategory itemPhoto seller")
-            .sort({ createdAt: -1 });
-        const formatted = auction.map(auction => ({
-            _id: auction._id,
-            itemName: auction.itemName,
-            itemDescription: auction.itemDescription,
-            currentPrice: auction.currentPrice,
-            bidsCount: auction.bids.length,
-            timeLeft: Math.max(0, new Date(auction.itemEndDate) - new Date()),
-            itemCategory: auction.itemCategory,
-            sellerName: auction.seller.name,
-            itemPhoto: auction.itemPhoto,
-        }));
+  try {
+    const userId = req.user.id;
+    console.log('Fetching winning auctions for user:', userId);
 
-        res.status(200).json(formatted);
-    } catch (error) {
-        return res.status(500).json({ message: 'Error fetching auctions', error: error.message });
-    }
-}
+    const winningAuctions = await Product.find({ winner: userId })
+      .select('itemName itemDescription currentPrice itemCategory itemPhoto isPaid transactionId createdBy winner')
+      .populate('createdBy', 'name') // Seller name
+      .populate('winner', 'name') // Winner name
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const formatted = winningAuctions.map(auction => ({
+      _id: auction._id,
+      itemName: auction.itemName,
+      itemDescription: auction.itemDescription,
+      currentPrice: auction.currentPrice,
+      itemCategory: auction.itemCategory,
+      itemPhoto: auction.itemPhoto,
+      sellerName: auction.createdBy?.name || 'Unknown',
+      winnerName: auction.winner?.name || 'Unknown',
+      isPaid: auction.isPaid || false,
+      transactionId: auction.transactionId || null,
+    }));
+
+    console.log('Winning auctions:', formatted);
+    res.status(200).json({ winningAuctions: formatted });
+  } catch (error) {
+    console.error('Error fetching winning auctions:', error.message, error.stack);
+    res.status(500).json({ message: 'Error fetching winning auctions', error: error.message });
+  }
+};
+
 export const getAuctionWinner = async (req, res) => {
     const { id } = req.params;
     console.log("Searching for auction with ID:", id); // Debug log

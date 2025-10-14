@@ -23,18 +23,17 @@ const SuccessPage = () => {
           return;
         }
 
-        // Clean transaction_uuid (remove ?data=... suffix)
+        // Clean transaction_uuid
         const cleanUuidMatch = transaction_uuid.match(/^txn_\d+_[a-f0-9-]+/);
         transaction_uuid = cleanUuidMatch ? cleanUuidMatch[0] : transaction_uuid;
         console.log('Cleaned transaction_uuid:', transaction_uuid);
 
         if (!transaction_uuid.startsWith('txn_') || transaction_uuid.includes('?')) {
-          console.error('Invalid transaction_uuid after cleaning:', transaction_uuid);
+          console.error('Invalid transaction_uuid format after cleaning:', transaction_uuid);
           setError('Invalid transaction UUID format');
           return;
         }
 
-        // Verify payment with backend
         const response = await api.post('/api/payment/verify-esewa', {
           transaction_uuid,
         });

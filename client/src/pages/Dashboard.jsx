@@ -132,26 +132,50 @@ const Dashboard = () => {
                   <p className="text-sm text-gray-500 mb-2">
                     Seller: {auction.sellerName}
                   </p>
-                  <Link to={`/esewa-payment/${auction._id}`}>
-                    <button
-                      className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors text-sm font-medium"
-                      onClick={() => {
-                        console.log("Setting localStorage:", {
-                          amount: auction.currentPrice,
-                          itemName: auction.itemName,
-                          transactionId: `TXN-${auction._id}-${Date.now()}`,
-                        });
-                        localStorage.setItem("amount", auction.currentPrice);
-                        localStorage.setItem("itemName", auction.itemName);
-                        localStorage.setItem(
-                          "transactionId",
-                          `TXN-${auction._id}-${Date.now()}`
-                        );
-                      }}
+                  <p className="text-sm mb-2">
+                    Payment Status:{" "}
+                    <span
+                      className={
+                        auction.isPaid ? "text-green-600" : "text-red-600"
+                      }
                     >
-                      Pay Now with eSewa
+                      {auction.isPaid ? "Paid" : "Not Paid"}
+                    </span>
+                  </p>
+                  {auction.isPaid && auction.transactionId && (
+                    <p className="text-sm text-gray-500 mb-2">
+                      Transaction ID: {auction.transactionId}
+                    </p>
+                  )}
+                  {!auction.isPaid ? (
+                    <Link to={`/esewa-payment/${auction._id}`}>
+                      <button
+                        className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors text-sm font-medium"
+                        onClick={() => {
+                          console.log("Setting localStorage:", {
+                            amount: auction.currentPrice,
+                            itemName: auction.itemName,
+                            transactionId: `TXN-${auction._id}-${Date.now()}`,
+                          });
+                          localStorage.setItem("amount", auction.currentPrice);
+                          localStorage.setItem("itemName", auction.itemName);
+                          localStorage.setItem(
+                            "transactionId",
+                            `TXN-${auction._id}-${Date.now()}`
+                          );
+                        }}
+                      >
+                        Pay Now with eSewa
+                      </button>
+                    </Link>
+                  ) : (
+                    <button
+                      className="w-full bg-gray-400 text-white py-2 px-4 rounded-md text-sm font-medium cursor-not-allowed"
+                      disabled
+                    >
+                      Already Paid
                     </button>
-                  </Link>
+                  )}
                 </div>
               ))}
             </div>

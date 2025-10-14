@@ -5,6 +5,7 @@ const transactionSchema = new mongoose.Schema({
   transaction_uuid: { type: String, required: true, unique: true },
   amount: { type: Number, required: true }, // Ensure Number
   productName: { type: String, required: true },
+  productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
   method: { type: String, enum: ['esewa', 'stripe'], required: true },
   status: {
     type: String,

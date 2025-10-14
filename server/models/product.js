@@ -50,6 +50,8 @@ const productSchema = new mongoose.Schema({
         ref: 'User',
         default: null
     },
+    isPaid: { type: Boolean, default: false }, // New field
+    transactionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Transaction' },
     isSold: {
         type: Boolean,
         default: false,
